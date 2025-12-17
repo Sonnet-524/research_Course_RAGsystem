@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG问答系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 25px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 8px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+        
+        .input-area {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            font-size: 16px;
+            resize: vertical;
+            min-height: 120px;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+            line-height: 1.5;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+        
+        button {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(52, 152, 219, 0.3);
+        }
+        
+        button:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .result-area {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-top: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            display: none;
+        }
+        
+        .result-title {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #ecf0f1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .answer {
+            line-height: 1.8;
+            color: #2c3e50;
+            font-size: 15px;
+        }
+        
+        .answer h2 {
+            color: #2c3e50;
+            margin: 25px 0 15px 0;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #3498db;
+        }
+        
+        .answer h3 {
+            color: #2980b9;
+            margin: 20px 0 12px 0;
+        }
+        
+        .answer p {
+            margin: 15px 0;
+            text-align: justify;
+        }
+        
+        .answer strong {
+            color: #2c3e50;
+            font-weight: 700;
+        }
+        
+        .answer ul {
+            margin: 12px 0 12px 25px;
+            padding-left: 15px;
+        }
+        
+        .answer li {
+            margin: 10px 0;
+            position: relative;
+            line-height: 1.6;
+        }
+        
+        .answer li:before {
+            content: "•";
+            color: #3498db;
+            font-weight: bold;
+            font-size: 18px;
+            display: inline-block;
+            width: 1em;
+            margin-left: -1em;
+        }
+        
+        .answer hr {
+            border: none;
+            border-top: 2px dashed #ecf0f1;
+            margin: 25px 0;
+        }
+        
+        .section {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 5px solid #3498db;
+        }
+        
+        .section h3 {
+            margin-top: 0;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 30px;
+            color: #7f8c8d;
+        }
+        
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            color: #e74c3c;
+            background: #fdf2f2;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border-left: 4px solid #e74c3c;
+        }
+        
+        .info {
+            color: #7f8c8d;
+            font-size: 13px;
+            margin-top: 10px;
+            text-align: center;
+        }
+        
+        .success {
+            color: #27ae60;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔍 RAG智能问答系统</h1>
+            <p class="subtitle">基于向量数据库检索与LLM生成</p>
+        </header>
+        
+        <div class="input-area">
+            <textarea id="question" placeholder="请输入您的问题，例如：请分析宁德时代的投资价值..."></textarea>
+            <button id="submitBtn">开始分析</button>
+            <p class="info">提示：系统将检索相关文档并生成格式化分析报告</p>
+        </div>
+        
+        <div id="result" class="result-area">
+            <h3 class="result-title">📄 分析结果</h3>
+            <div id="answer" class="answer"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+        
+        // Markdown渲染函数
+        function renderMarkdown(text) {
+            if (!text) return '';
+            
+            let html = text
+                // 标题
+                .replace(/###\s*(.*?)(?:\n|$)/g, '<h3>$1</h3>')
+                .replace(/##\s*(.*?)(?:\n|$)/g, '<h2>$1</h2>')
+                // 粗体
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                // 列表项（支持 - 和 *）
+                .replace(/\n[-*]\s+(.*?)(?=\n)/g, '<li>$1</li>')
+                // 段落
+                .replace(/\n\n+/g, '</p><p>')
+                // 换行
+                .replace(/\n/g, '<br>')
+                // 分割线
+                .replace(/---/g, '<hr>');
+            
+            // 包装列表项
+            html = html.replace(/(<li>.*?<\/li>)/g, function(match) {
+                if (!match.includes('</ul>') && !match.includes('<ul>')) {
+                    return '<ul>' + match + '</ul>';
+                }
+                return match;
+            });
+            
+            // 确保有段落包装
+            if (!html.includes('<p>') && !html.includes('<h')) {
+                html = '<p>' + html + '</p>';
+            }
+            
+            // 添加section包装
+            html = html.replace(/<h3>/g, '</div><div class="section"><h3>');
+            html = html.replace(/<\/h3>/g, '</h3>');
+            
+            return html;
+        }
+        
+        document.getElementById('submitBtn').addEventListener('click', async function() {
+            const question = document.getElementById('question').value.trim();
+            if (!question) {
+                alert('请输入问题');
+                return;
+            }
+            
+            const btn = this;
+            const originalText = btn.textContent;
+            btn.textContent = '分析中...';
+            btn.disabled = true;
+            
+            // 显示加载效果
+            const resultArea = document.getElementById('result');
+            resultArea.style.display = 'block';
+            document.getElementById('answer').innerHTML = `
+                <div class="loading">
+                    <div class="loading-spinner"></div>
+                    <p>正在分析中，请稍候...</p>
+                </div>
+            `;
+            
+            try {
+                const response = await fetch(`${API_URL}/ask`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        question: question,
+                        k: 5,
+                        temperature: 0.1
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error('请求失败，状态码：' + response.status);
+                }
+                
+                const data = await response.json();
+                
+                // 显示美化后的结果
+                document.getElementById('answer').innerHTML = renderMarkdown(data.answer);
+                
+            } catch (error) {
+                console.error('错误:', error);
+                document.getElementById('answer').innerHTML = 
+                    `<div class="error">分析失败：${error.message}。请检查后端服务是否运行。</div>`;
+            } finally {
+                btn.textContent = originalText;
+                btn.disabled = false;
+            }
+        });
+        
+        // 支持按Enter键提交
+        document.getElementById('question').addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                document.getElementById('submitBtn').click();
+            }
+        });
+    </script>
+</body>
+</html>
