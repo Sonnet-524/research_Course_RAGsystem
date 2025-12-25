@@ -40,3 +40,4 @@ def ask_question(q: Question):
         return {"answer": answer}
     except Exception as e:
         return {"error": str(e), "answer": "处理问题时出错"}
+# 初始化后运行uvicorn api:app --reload --port 8000
